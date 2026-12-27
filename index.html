@@ -4116,5 +4116,209 @@ three/build/three.module.js:
   });
 })();
 </script>
+<script>
+(function(){
+  var options=document.getElementById("opcoes");
+  var quality=document.getElementById("qualidadeGrafica");
+  var select=document.createElement("select");
+  var label=document.createElement("label");
+  var status=document.createElement("span");
+  var style=document.createElement("style");
+  var inputSource=null;
+  var keys={};
+  var previousButtons=[];
+  var hadGamepad=false;
+  var mode="auto";
+  var joystick=document.getElementById("joystick");
+  var virtualPointerId=987654;
+  var virtualActive=false;
+
+  style.textContent="#modoControles{background:#172334;color:white;border:1px solid #607080;border-radius:6px;padding:6px;margin-left:6px}#statusControles{font-size:11px;color:#c5d2e0;margin-left:6px}";
+  document.head.appendChild(style);
+
+  select.id="modoControles";
+  [
+    ["auto","Automático"],
+    ["mobile","Celular"],
+    ["console","Console / controle"],
+    ["pc","PC (teclado)"]
+  ].forEach(function(item){
+    var option=document.createElement("option");
+    option.value=item[0];
+    option.textContent=item[1];
+    select.appendChild(option);
+  });
+  label.append("Dispositivo / controles: ",select);
+  status.id="statusControles";
+  status.setAttribute("role","status");
+  label.appendChild(status);
+  quality.parentNode.insertAdjacentElement("afterend",label);
+
+  try{
+    var saved=localStorage.getItem("aventura3d_controles_v1");
+    if(["auto","mobile","console","pc"].includes(saved)) mode=saved;
+  }catch(error){
+    status.textContent="Não foi possível carregar a preferência.";
+  }
+  select.value=mode;
+
+  function gamepads(){
+    return navigator.getGamepads?navigator.getGamepads():[];
+  }
+
+  function activeMode(padConnected){
+    if(mode!=="auto") return mode;
+    if(padConnected) return "console";
+    return matchMedia("(pointer: coarse)").matches||innerWidth<=600?"mobile":"pc";
+  }
+
+  function applyControls(padConnected){
+    var current=activeMode(padConnected);
+    var touch=current==="mobile";
+    document.getElementById("joystick").style.display=touch?"block":"none";
+    document.getElementById("botoes").style.display=touch?"flex":"none";
+    document.getElementById("btnC").style.display=touch?"block":"none";
+    document.getElementById("btnSave").style.display=touch?"block":"none";
+    var help=document.getElementById("ajuda");
+    help.textContent=current==="console"
+      ?"Controle: analógico esquerdo move | A: interagir | B: atacar | X: pular | Y: câmera | Select: salvar"
+      :"PC: WASD ou setas movem | E: interagir | F: atacar | Espaço: pular | C: câmera | K: salvar";
+    help.style.display=current==="mobile"?"none":"block";
+  }
+
+  select.addEventListener("change",function(){
+    mode=select.value;
+    try{
+      localStorage.setItem("aventura3d_controles_v1",mode);
+      status.textContent="Preferência salva.";
+    }catch(error){
+      status.textContent="Não foi possível salvar: "+error.message;
+    }
+    applyControls(gamepads().some(function(pad){return pad&&pad.connected}));
+  });
+
+  joystick.addEventListener("pointerdown",function(){
+    inputSource="touch";
+  });
+  joystick.addEventListener("pointerup",function(){
+    if(inputSource==="touch") inputSource=null;
+  });
+  joystick.addEventListener("pointercancel",function(){
+    if(inputSource==="touch") inputSource=null;
+  });
+  joystick.setPointerCapture=function(){};
+
+  var movementCodes=["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight"];
+  function isPlaying(){
+    return document.getElementById("hud").style.display!=="none"
+      &&document.getElementById("gameOver").style.display!=="flex";
+  }
+  function sendPointer(target,type,id,x,y){
+    target.dispatchEvent(new PointerEvent(type,{
+      bubbles:true,
+      cancelable:true,
+      pointerId:id,
+      pointerType:"virtual",
+      isPrimary:true,
+      clientX:x,
+      clientY:y
+    }));
+  }
+  function virtualMove(x,y,source){
+    if(!isPlaying()||inputSource==="touch") return;
+    var rect=joystick.getBoundingClientRect();
+    var clientX=rect.left+52.5+x*32;
+    var clientY=rect.top+52.5+y*32;
+    if(!virtualActive){
+      sendPointer(joystick,"pointerdown",virtualPointerId,clientX,clientY);
+      virtualActive=true;
+    }
+    sendPointer(joystick,"pointermove",virtualPointerId,clientX,clientY);
+    inputSource=source;
+  }
+  function stopVirtual(source){
+    if(inputSource!==source) return;
+    if(virtualActive){
+      var rect=joystick.getBoundingClientRect();
+      sendPointer(joystick,"pointerup",virtualPointerId,rect.left+52.5,rect.top+52.5);
+      virtualActive=false;
+    }
+    inputSource=null;
+  }
+  function pressButton(id){
+    var button=document.getElementById(id);
+    button.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:virtualPointerId,pointerType:"virtual",isPrimary:true}));
+  }
+  function editableTarget(target){
+    return !!(target&&target.closest&&target.closest("input,textarea,select,[contenteditable='true']"));
+  }
+  function updateKeyboard(){
+    if(!isPlaying()||inputSource==="touch") return;
+    var x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+    var y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+    if(x||y){
+      var length=Math.hypot(x,y);
+      virtualMove(x/length,y/length,"keyboard");
+    }else stopVirtual("keyboard");
+  }
+
+  window.addEventListener("keydown",function(event){
+    if(!isPlaying()||editableTarget(event.target)) return;
+    if(movementCodes.includes(event.code)||event.code==="Space") event.preventDefault();
+    if(movementCodes.includes(event.code)){
+      keys[event.code]=true;
+      updateKeyboard();
+      return;
+    }
+    if(event.repeat) return;
+    if(event.code==="KeyE") pressButton("btnA");
+    else if(event.code==="KeyF") pressButton("btnB");
+    else if(event.code==="KeyC") pressButton("btnC");
+    else if(event.code==="KeyK") pressButton("btnSave");
+  });
+  window.addEventListener("keyup",function(event){
+    if(!movementCodes.includes(event.code)) return;
+    keys[event.code]=false;
+    updateKeyboard();
+  });
+  window.addEventListener("blur",function(){
+    keys={};
+    stopVirtual("keyboard");
+  });
+
+  function pressed(pad,index){
+    return !!(pad.buttons[index]&&pad.buttons[index].pressed);
+  }
+  function pollGamepad(){
+    var pad=gamepads().find(function(item){return item&&item.connected});
+    var connected=!!pad;
+    if(isPlaying()){
+      updateKeyboard();
+      if(pad){
+        var x=(pad.axes[0]||0)+(pressed(pad,15)?1:0)-(pressed(pad,14)?1:0);
+        var y=(pad.axes[1]||0)+(pressed(pad,13)?1:0)-(pressed(pad,12)?1:0);
+        if(Math.hypot(x,y)>.18){
+          virtualMove(Math.abs(x)>.18?x:0,Math.abs(y)>.18?y:0,"gamepad");
+        }else stopVirtual("gamepad");
+        var buttons=[0,1,2,3,8].map(function(index){return pressed(pad,index)});
+        if(buttons[0]&&!previousButtons[0]) pressButton("btnA");
+        if(buttons[1]&&!previousButtons[1]) pressButton("btnB");
+        if(buttons[2]&&!previousButtons[2]) pressButton("btnPular");
+        if(buttons[3]&&!previousButtons[3]) pressButton("btnC");
+        if(buttons[4]&&!previousButtons[4]) pressButton("btnSave");
+        previousButtons=buttons;
+      }else{
+        stopVirtual("gamepad");
+        previousButtons=[];
+      }
+    }
+    if(connected!==hadGamepad||isPlaying()) applyControls(connected);
+    hadGamepad=connected;
+  }
+  setInterval(pollGamepad,50);
+  window.addEventListener("gamepadconnected",pollGamepad);
+  window.addEventListener("gamepaddisconnected",pollGamepad);
+})();
+</script>
 </body>
 </html>
