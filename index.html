@@ -4118,3 +4118,53 @@ three/build/three.module.js:
 </script>
 </body>
 </html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aventura 3D v28 - Cores e Casas Habitáveis</title>
+<meta name="theme-color" content="#101b2b">
+<meta name="description" content="Aventura 3D: explore, construa, personalize seu personagem e descubra um mundo fantástico.">
+<title>Aventura 3D - Mundo Fantasia</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#000;font-family:monospace;touch-action:none;color:white}
+canvas{display:block}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff!important;outline-offset:3px!important}
+button:disabled{cursor:not-allowed;opacity:.55}
+.btnMenu,.modoBotao,.racaCard,.btn,#btnSave{transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+.btnMenu:hover,.modoBotao:hover,.racaCard:hover{filter:brightness(1.12)}
+.btnMenu:active,.modoBotao:active,.racaCard:active,.btn:active,#btnSave:active{transform:scale(.96)}
+@media (max-width:600px),(pointer:coarse){
+ #hud{top:6px;left:6px;font-size:11px}
+ #inventario{top:6px}
+ #tempo{top:48px;right:6px}
+ #joystick{width:96px;height:96px}
+ #stick{left:25px;top:25px}
+ #botoes{right:12px;bottom:20px}
+ #mensagem{max-width:90vw;white-space:normal;font-size:16px}
+ #ajuda{display:none!important}
+}
+@media (orientation:portrait) and (max-height:700px){
+ #selecaoClasse{padding:8px}
+ #selecaoClasse h2{font-size:21px}
+ .racasGrade{gap:5px}
+}
+@media (prefers-reduced-motion:reduce){
+ *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+#menu,#opcoes,#selecaoClasse{position:absolute;inset:0;background:#000e;z-index:50;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px}
+#menu h1{font-size:clamp(24px,7vw,36px);color:#ffdf55;text-align:center;text-shadow:2px 2px #000}
+.btnMenu{padding:13px 24px;background:#258b42;border:3px solid #111;border-radius:10px;font-size:17px;color:white;width:250px}
+@@ -112,7 +140,8 @@ canvas{display:block}
+
+</head>
+<body>
+<div id="menu"><div class="menuOrnamento">✦ ✧ ✦</div><div class="menuMarca">UM MUNDO À SUA ESPERA</div><h1>AVENTURA <span>3D</span></h1><div class="menuSubtitulo">EXPLORE • CONSTRUA • DESCUBRA</div><div class="menuDivisor">❖ ━━━━━━━━━ ❖</div><button class="btnMenu" id="btnJogar">⚔ JOGAR</button><button class="btnMenu sec" id="btnOpcoes">⚙ OPÇÕES</button><button class="btnMenu terciario" id="btnCriador">✧ O CRIADOR</button><div class="menuRodape">EDIÇÃO FANTASIA • V32</div></div>
+<noscript><div class="sr-only">Este jogo precisa de JavaScript para funcionar.</div></noscript>
+<div id="menu" role="main" aria-label="Menu principal"><div class="menuOrnamento" aria-hidden="true">✦ ✧ ✦</div><div class="menuMarca">UM MUNDO À SUA ESPERA</div><h1>AVENTURA <span>3D</span></h1><div class="menuSubtitulo">EXPLORE • CONSTRUA • DESCUBRA</div><div class="menuDivisor" aria-hidden="true">❖ ━━━━━━━━━ ❖</div><button class="btnMenu" id="btnJogar" type="button" aria-label="Jogar">⚔ JOGAR</button><button class="btnMenu sec" id="btnOpcoes" type="button" aria-label="Abrir opções">⚙ OPÇÕES</button><button class="btnMenu terciario" id="btnCriador" type="button" aria-label="Abrir modo criador">✧ O CRIADOR</button><div class="menuRodape">EDIÇÃO FANTASIA • V32</div></div>
+<div id="selecaoModo">
+  <h2>ESCOLHA COMO JOGAR</h2>
+  <p class="modoDescricao">Jogue sozinho no seu aparelho ou conecte-se ao Servidor Principal.</p>
